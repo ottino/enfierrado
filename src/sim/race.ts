@@ -1,54 +1,56 @@
 /**
- * Deterministic race simulation.
+ * Simulación de carrera determinista.
  *
- * This is the DEMO's answer to the hardest question in the project: can a
- * race be simulated on a server and produce the same result every time, on
- * every machine? If yes, the economy can be authoritative and the ranking
- * means something.
+ * Esta es la respuesta del DEMO a la pregunta más difícil del proyecto: ¿se
+ * puede simular una carrera en un server y obtener el mismo resultado siempre,
+ * en cualquier máquina? Si la respuesta es sí, la economía puede ser
+ * autoritativa y el ranking significa algo.
  *
- * UNITS. Everything in the loop is metric: metres, metres per second,
- * metres per second squared, seconds. Kilometres per hour appear only in
- * the public result. Mixing them was the first bug this file had.
+ * UNIDADES. Todo en el loop es métrico: metros, metros por segundo,
+ * metros por segundo cuadrado, segundos. Los kilómetros por hora aparecen
+ * solo en el resultado público. Mezclarlas fue el primer bug de este archivo.
  *
- * Design rules taken from the original game:
- *  - The simulation runs at a fixed 72.8 Hz tick, the rate the original used.
- *    A variable timestep would make results depend on frame rate.
- *  - Every random draw comes from a seeded Rng. No Math.random, no Date.
- *  - Over-rev for 0.55 s blows the engine and ends the race.
- *  - Worn tires blow out at a random point in the race.
- *  - Damage accumulates from sudden speed changes and cuts power.
- *  - A driver's launch is not perfect, so the seed matters: the same car and
- *    the same track give different times on different runs, and the best of
- *    several runs is what counts.
+ * Reglas de diseño tomadas del juego original:
+ *  - La simulación corre a un tick fijo de 72.8 Hz, la tasa que usaba el
+ *    original. Un timestep variable haría que los resultados dependan del
+ *    frame rate.
+ *  - Cada tirada de random sale de un Rng con semilla. Sin Math.random, sin
+ *    Date.
+ *  - Sobre-revolucionar 0.55 s funde el motor y termina la carrera.
+ *  - Las cubiertas gastadas explotan en un punto aleatorio de la carrera.
+ *  - El daño se acumula por cambios bruscos de velocidad y corta potencia.
+ *  - La largada del piloto no es perfecta, así que la semilla importa: el
+ *    mismo auto y la misma pista dan tiempos distintos en distintas corridas,
+ *    y lo que cuenta es la mejor de varias.
  */
 
 import { Rng } from '../core/rng.js';
 import { PART_BY_ID, type Build, type CarDef, type Slot } from '../core/catalog.js';
 
-/** The original's hardware timer rate. */
+/** La tasa del timer de hardware del original. */
 export const TICK_HZ = 72.8;
 export const TICK_DT = 1 / TICK_HZ;
 
-/** Quarter mile in metres. The drag strip distance. */
+/** El cuarto de milla en metros. La distancia del drag strip. */
 export const DRAG_DISTANCE_M = 402.336;
 
-/** Seconds in the red zone before the engine lets go. */
+/** Segundos en zona roja antes de que el motor suelte. */
 export const OVERREV_LIMIT_S = 0.55;
 
-/** Fraction of the race at which a blown tire can let go. */
+/** Fracción de la carrera donde puede explotar una cubierta reventada. */
 const BLOWOUT_MIN_FRACTION = 0.15;
 const BLOWOUT_MAX_FRACTION = 0.85;
 
-/** Tire condition below which a blowout becomes possible. */
+/** Condición de cubierta debajo de la cual un reventón se vuelve posible. */
 export const TIRE_BLOWOUT_CONDITION = 0.25;
 
-/** How long the launch phase lasts, in seconds. */
+/** Cuánto dura la fase de largada, en segundos. */
 const LAUNCH_PHASE_S = 1.2;
 
 /**
- * Base acceleration constant, in m/s^2, for a 280 hp car of 1400 kg with
- * 1.0 grip factor in first gear. Calibrated so a tuned 1963 Corvette runs the
- * quarter mile in the low teens, like the real thing.
+ * Constante de aceleración base, en m/s^2, para un auto de 280 hp y 1400 kg
+ * con factor de grip 1.0 en primera. Calibrada para que un Corvette 1963
+ * tuneado corra el cuarto de milla en los 12 bajos, como el real.
  */
 const BASE_ACCEL = 3.05;
 
@@ -57,49 +59,49 @@ export type { Build };
 export type RaceKind = 'drag' | 'road';
 
 export interface RaceResult {
-  /** Wall-clock time of the race in seconds. */
+  /** Tiempo de la carrera en segundos. */
   elapsedS: number;
-  /** Distance covered in metres. */
+  /** Distancia recorrida en metros. */
   distanceM: number;
-  /** Top speed reached, in km/h. */
+  /** Velocidad máxima alcanzada, en km/h. */
   topSpeedKmh: number;
-  /** Did the car make it to the end? */
+  /** ¿El auto llegó al final? */
   finished: boolean;
-  /** Why the race ended, if it did not finish. */
+  /** Por qué terminó la carrera, si no terminó. */
   failure: 'none' | 'blown_engine' | 'blowout' | 'crashed';
-  /** Engine speed at the finish, in rpm. */
+  /** Régimen del motor en la meta, en rpm. */
   finalRpm: number;
-  /** Gear the car was in at the finish. */
+  /** Marcha en la que iba el auto en la meta. */
   finalGear: number;
-  /** Total damage taken, 0..1. */
+  /** Daño total acumulado, 0..1. */
   damage: number;
-  /** Distance at which a tire blew, if it did. */
+  /** Distancia a la que explotó una cubierta, si explotó. */
   blowoutAtM: number | null;
 }
 
-/** Derived numbers from a build. */
+/** Números derivados de una build. */
 export interface CarStats {
   hp: number;
-  /** Top speed capability in km/h. */
+  /** Velocidad máxima posible en km/h. */
   vmaxKmh: number;
-  /** Chassis mass in kg, including wheels and whatever is fitted. */
+  /** Masa del chasis en kg, incluidas las ruedas y todo lo colocado. */
   mass: number;
-  /** Tire grip, 1..5. */
+  /** Grip de la cubierta, 1..5. */
   grip: number;
-  /** Number of gears. */
+  /** Cantidad de marchas. */
   gears: number;
-  /** Engine redline in rpm. */
+  /** Corte del motor en rpm. */
   redline: number;
   /**
-   * True when the fitted gearbox is a manual. The original only risked a
-   * blown engine in manual driving mode: an automatic shifts for you, a
-   * manual asks the driver to find the shift point and will let go if the
-   * revs sit in the red too long.
+   * Verdadero cuando la caja colocada es manual. El original solo arriesgaba
+   * fundir el motor en modo manual: la automática cambia sola, la manual le
+   * pide al piloto encontrar el punto de cambio y suelta si las revoluciones
+   * se quedan en la roja demasiado tiempo.
    */
   manual: boolean;
 }
 
-/** Engine redlines by family, in rpm. */
+/** Cortes de motor por familia, en rpm. */
 const REDLINE_BY_FAMILY: Record<string, number> = {
   'chevy-stovebolt': 4000,
   'ford-flathead': 4800,
@@ -109,10 +111,10 @@ const REDLINE_BY_FAMILY: Record<string, number> = {
 };
 
 /**
- * Compute the stats of a build. Pure function of the build, no state.
+ * Calcula los stats de una build. Función pura de la build, sin estado.
  *
- * Horsepower and top speed come from the parts themselves: an engine brings
- * its own power and its own revving limit, and everything else adds to it.
+ * La potencia y la velocidad máxima vienen de las partes mismas: un motor
+ * trae su propia potencia y su propio límite de giro, y todo lo demás suma.
  */
 export function computeStats(car: CarDef, build: Build): CarStats {
   let hp = 0;
@@ -132,7 +134,7 @@ export function computeStats(car: CarDef, build: Build): CarStats {
     vmaxKmh += def.vmax ?? 0;
 
     if (def.kind === 'wheels' && def.mass !== undefined) {
-      // Wheels count double: they have to be spun up as well as carried.
+      // Las ruedas cuentan doble: hay que acelerarlas además de llevarlas.
       extraMass += def.mass * 2;
     }
     if (def.kind === 'tires' && def.grip !== undefined) {
@@ -160,30 +162,32 @@ export function computeStats(car: CarDef, build: Build): CarStats {
 }
 
 /**
- * Torque multiplication for a gear, relative to first. Low gears pull
- * harder, high gears are for cruising. This is what makes gearing matter.
+ * Multiplicación de par por marcha, relativa a primera. Las marchas cortas
+ * tiran más fuerte, las largas son para crucero. Esto es lo que hace que la
+ * caja importe.
  */
 function torqueMultiplier(gear: number, gears: number): number {
   if (gears <= 1) return 1;
-  const ratio = (gears - 1 - gear) / (gears - 1); // 1.0 in first, 0.0 in top
+  const ratio = (gears - 1 - gear) / (gears - 1); // 1.0 en primera, 0.0 en última
   return 1.0 + 1.2 * ratio;
 }
 
 /**
- * Top speed of a gear, in m/s. Gears divide the car's top speed evenly.
+ * Velocidad máxima de una marcha, en m/s. Las marchas dividen la velocidad
+ * máxima del auto de forma pareja.
  */
 function gearTopSpeedMs(gear: number, gears: number, vmaxKmh: number): number {
   const fraction = (gear + 1) / gears;
   return (vmaxKmh * fraction) / 3.6;
 }
 
-/** Friction coefficient from tire grip, 1..5. */
+/** Coeficiente de fricción a partir del grip de cubierta, 1..5. */
 function muFromGrip(grip: number): number {
   return 0.75 + 0.12 * (grip - 1);
 }
 
 /**
- * Run a race. Pure: same input gives the same output, always.
+ * Corré una carrera. Pura: la misma entrada da la misma salida, siempre.
  */
 export function simulateRace(input: SimInput): RaceResult {
   const { car, build, seed, kind } = input;
@@ -192,16 +196,17 @@ export function simulateRace(input: SimInput): RaceResult {
 
   const targetDistance = kind === 'drag' ? DRAG_DISTANCE_M : 2400;
 
-  // A worn tire can blow out somewhere in the middle of the race. Fresh tires
-  // never do, which is what makes tire wear matter.
+  // Una cubierta gastada puede explotar en algún punto medio de la carrera.
+  // Las cubiertas nuevas nunca lo hacen, y eso es lo que hace que el desgaste
+  // de cubiertas importe.
   const tireCondition = input.tireCondition ?? 1;
   const blowoutAt =
     tireCondition <= TIRE_BLOWOUT_CONDITION && rng.chance(0.35)
       ? targetDistance * rng.range(BLOWOUT_MIN_FRACTION, BLOWOUT_MAX_FRACTION)
       : null;
 
-  // The launch is not perfect. This is why the seed matters and why the best
-  // of several runs is what counts.
+  // La largada no es perfecta. Por eso la semilla importa y por eso lo que
+  // cuenta es la mejor de varias corridas.
   const launchFactor = 0.93 + rng.next() * 0.14;
 
   let distance = 0;
@@ -223,11 +228,12 @@ export function simulateRace(input: SimInput): RaceResult {
     const dt = TICK_DT;
     const gearTop = gearTopSpeedMs(gear, stats.gears, stats.vmaxKmh);
 
-    // Engine speed follows road speed within the gear's band.
+    // El régimen del motor sigue a la velocidad de ruta dentro de la banda
+    // de la marcha.
     const targetRpm = (speed / Math.max(gearTop, 1)) * stats.redline;
     rpm = Math.min(targetRpm, stats.redline);
 
-    // Power-limited acceleration, reduced by damage.
+    // Aceleración limitada por potencia, reducida por el daño.
     const powerAccel =
       BASE_ACCEL *
       hpFactor *
@@ -235,11 +241,11 @@ export function simulateRace(input: SimInput): RaceResult {
       torqueMultiplier(gear, stats.gears) *
       (1 - damage * 0.6);
 
-    // The tyres cap what can be put down.
+    // Las cubiertas topean lo que se puede poner al piso.
     const launch = elapsed < LAUNCH_PHASE_S ? launchFactor : 1;
     const accel = Math.min(powerAccel, tractionMax) * launch;
 
-    // Shift up when the engine is near the redline.
+    // Sube de marcha cuando el motor está cerca del corte.
     if (rpm >= stats.redline * 0.94 && gear < stats.gears - 1) {
       gear++;
     }
@@ -249,8 +255,9 @@ export function simulateRace(input: SimInput): RaceResult {
     if (speed > newGearTop) speed = newGearTop;
     if (speed < 0) speed = 0;
 
-    // Over-rev: holding a manual box past the limit for 0.55 s lets go. An
-    // automatic shifts for you, so it never blows the engine this way.
+    // Over-rev: sostener una caja manual pasado el límite durante 0.55 s la
+    // hace soltar. La automática cambia por vos, así que nunca funde el motor
+    // por este camino.
     if (stats.manual && rpm >= stats.redline * 0.995) {
       overrevS += dt;
       if (overrevS >= OVERREV_LIMIT_S) {
@@ -261,7 +268,7 @@ export function simulateRace(input: SimInput): RaceResult {
       overrevS = Math.max(0, overrevS - dt * 0.5);
     }
 
-    // A blown tire pulls hard to one side and scrubs speed.
+    // Una cubierta explotada tira fuerte hacia un costado y frena.
     if (blowoutAt !== null && distance >= blowoutAt && blowoutDistance === null) {
       blowoutDistance = distance;
       failure = 'blowout';
@@ -274,7 +281,7 @@ export function simulateRace(input: SimInput): RaceResult {
 
     if (speed > topSpeed) topSpeed = speed;
 
-    // Damage from hard running on a rough surface.
+    // Daño por rodar duro en una superficie áspera.
     if (kind === 'road') {
       const stress = rng.next() < 0.004 ? rng.range(0.01, 0.05) : 0;
       damage = Math.min(1, damage + stress);
@@ -307,19 +314,21 @@ export function simulateRace(input: SimInput): RaceResult {
 export interface SimInput {
   car: CarDef;
   build: Build;
-  /** Seed for every random draw in the race. */
+  /** Semilla para cada tirada de random de la carrera. */
   seed: number;
   kind: RaceKind;
   /**
-   * Condition of the tires, 0..1. Below TIRE_BLOWOUT_CONDITION a blowout
-   * becomes possible. Fresh tires never blow out in the demo.
+   * Condición de las cubiertas, 0..1. Debajo de TIRE_BLOWOUT_CONDITION un
+   * reventón se vuelve posible. Las cubiertas nuevas nunca explotan en el
+   * demo.
    */
   tireCondition?: number;
 }
 
 /**
- * Run the same race many times with different seeds, and report how often it
- * finishes and how fast it usually is. This is what a bot ladder needs.
+ * Corré la misma carrera muchas veces con semillas distintas, y reportá con
+ * qué frecuencia termina y qué tan rápido suele ser. Esto es lo que necesita
+ * un ladder de bots.
  */
 export function simulateMany(
   input: Omit<SimInput, 'seed'>,

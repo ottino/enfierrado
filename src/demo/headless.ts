@@ -1,13 +1,13 @@
 /**
- * Headless demo.
+ * Demo headless.
  *
- * Plays a full session with no browser and no server, so the whole loop can
- * be checked from a terminal or from CI.
+ * Juega una sesión completa sin navegador y sin server, para que todo el loop
+ * se pueda verificar desde una terminal o desde CI.
  *
- * The loop is the one the original had: start with a cheap car, race the
- * ladder for money, spend the money on parts, race again and climb.
+ * El loop es el que tenía el original: arrancar con un auto barato, correr el
+ * ladder por plata, gastar la plata en partes, correr de nuevo y escalar.
  *
- * Run: npx tsx src/demo/headless.ts
+ * Correr: npx tsx src/demo/headless.ts
  */
 
 import { CARS, stockBuildOf } from '../core/catalog.js';
@@ -49,9 +49,9 @@ console.log(
 );
 
 rule('1. Buy a used car from the classifieds');
-// The original starts a player with $750. The cheapest car in the catalog is
-// $620, so that money buys exactly one entry car and nothing else. That is
-// the bottom rung of the economy, and it has to exist.
+// El original arranca a un jugador con $750. El auto más barato del catálogo
+// cuesta $620, así que esa plata compra exactamente un auto de entrada y nada
+// más. Ese es el peldaño de abajo de la economía, y tiene que existir.
 let player = newPlayer('demo', 750);
 const bought = buyCar(player, 'car_master_1938');
 if (!bought.ok) {
@@ -71,8 +71,8 @@ if (!owned) {
 const ladder = makeLadder(10);
 
 /**
- * Race the current car against the ladder and bank the purse.
- * Returns the ladder result.
+ * Corré el auto actual contra el ladder y guardá el purse.
+ * Devuelve el resultado del ladder.
  */
 function raceForMoney(seed: number) {
   const car = CARS.find((c) => c.id === owned!.carId)!;
@@ -94,8 +94,8 @@ raceForMoney(12345);
 showPlayer(player);
 
 rule('3. Earn money until the car can be tuned');
-// The original loop: race, win, spend, race again. The demo repeats the
-// ladder race until there is enough for the first upgrade.
+// El loop original: correr, ganar, gastar, correr de nuevo. El demo repite
+// la carrera del ladder hasta que alcanza para la primera mejora.
 let guard = 0;
 while (player.cash < 320 && guard++ < 12) {
   raceForMoney(12345 + guard);
@@ -129,8 +129,9 @@ raceForMoney(999);
 showPlayer(player);
 
 rule('6. Strip the car and sell every part (must lose money)');
-// The right comparison is total worth, not cash alone: the money spent on
-// upgrades was already spent, so cash alone would flatter the strip.
+// La comparación correcta es el patrimonio total, no el cash solo: la plata
+// gastada en mejoras ya estaba gastada, así que el cash solo quedaría bien
+// para el despiece.
 const worthBefore = netWorth(player);
 const cashBefore = player.cash;
 const slots = Object.keys(player.cars[0]?.build ?? {}) as (keyof PlayerState['cars'][number]['build'])[];

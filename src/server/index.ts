@@ -1,12 +1,12 @@
 /**
- * Production HTTP API.
+ * API HTTP de producción.
  *
- * The server is the authority for everything that matters. The client sends
- * intent (which car, which slot) and receives state. The client never sends
- * a position, a time or a result.
+ * El server es la autoridad para todo lo que importa. El cliente manda
+ * intención (qué auto, qué slot) y recibe estado. El cliente nunca manda una
+ * posición, un tiempo ni un resultado.
  *
- * For the demo this runs on Node's built-in http module, with no framework
- * and no dependencies, so it can be dropped into a container as-is.
+ * Para el demo esto corre con el módulo http nativo de Node, sin framework
+ * ni dependencias, para que pueda caer en un container tal como está.
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -64,7 +64,7 @@ export function createApiServer(port: number): ReturnType<typeof createServer> {
   return server;
 }
 
-// Run directly: npx tsx src/server/index.ts
+// Correr directo: npx tsx src/server/index.ts
 if (process.argv[1] && process.argv[1].includes('index')) {
   createApiServer(Number(process.env.PORT ?? 3000));
 }

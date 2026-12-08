@@ -1,13 +1,13 @@
 /**
- * Bot ladder.
+ * Ladder de bots.
  *
- * A ladder is a list of opponents in order. Beating the newest one brings
- * the next. Each rung has a car, a build, and driver multipliers for
- * acceleration, top speed and shift time.
+ * Un ladder es una lista de oponentes en orden. Ganarle al más nuevo trae el
+ * siguiente. Cada peldaño tiene un auto, una build, y multiplicadores de
+ * piloto para aceleración, velocidad máxima y tiempo de cambio.
  *
- * Bots are deterministic given their rung's seed. In the original, the ladder
- * was fixed per game; here each rung has its own seed so the same bot always
- * drives the same way.
+ * Los bots son deterministas dada la semilla de su peldaño. En el original,
+ * el ladder era fijo por partida; acá cada peldaño tiene su propia semilla
+ * para que el mismo bot siempre conduzca igual.
  */
 
 import { hashSeed, Rng } from '../core/rng.js';
@@ -25,21 +25,21 @@ export interface LadderRung {
   name: string;
   carId: string;
   build: Build;
-  /** Multiplier on the bot's acceleration. */
+  /** Multiplicador sobre la aceleración del bot. */
   accelScale: number;
-  /** Multiplier on the bot's top speed. */
+  /** Multiplicador sobre la velocidad máxima del bot. */
   vmaxScale: number;
-  /** Seed for this bot's race. */
+  /** Semilla para la carrera de este bot. */
   seed: number;
 }
 
 export interface Ladder {
   rungs: LadderRung[];
-  /** Index of the highest rung the player has beaten. */
+  /** Índice del peldaño más alto que el jugador venció. */
   beaten: number;
 }
 
-/** A ladder rung's name, in the spirit of the original's racers. */
+/** El nombre de un peldaño del ladder, con el espíritu de los corredores del original. */
 const NAMES = [
   'Big Mike',
   'Rusty',
@@ -54,12 +54,14 @@ const NAMES = [
 ];
 
 function buildFor(rung: number): { carId: string; build: Build } {
-  // A simple ladder: cheap flat rod first, progressively better cars.
+  // Un ladder simple: primero el flat rod barato, autos progresivamente
+  // mejores después.
   //
-  // The first rung has to be beatable by a stock entry car. If it is not, a
-  // new player can never win, can never earn, and can never upgrade: the
-  // economy deadlocks on its first rung. The original had the same property
-  // in practice, and it is the single most important rule in the ladder.
+  // El primer peldaño tiene que ser ganable por un auto de entrada stock. Si
+  // no lo es, un jugador nuevo nunca puede ganar, nunca puede ganar plata y
+  // nunca puede mejorar: la economía se bloquea en su primer peldaño. El
+  // original tenía la misma propiedad en la práctica, y es la regla más
+  // importante del ladder.
   const plan = [
     { carId: 'car_master_1938', parts: [] as string[] },
     { carId: 'car_master_1938', parts: ['tires_radial'] },
@@ -108,7 +110,7 @@ function buildFor(rung: number): { carId: string; build: Build } {
   const p = plan[Math.min(rung, plan.length - 1)] ?? plan[0];
   if (!p) throw new Error('ladder plan is empty');
   const build: Build = {};
-  // The stock build first, then the upgrades.
+  // Primero la build de stock, después las mejoras.
   const stock = stockBuildFor(p.carId);
   Object.assign(build, stock);
   for (const partId of p.parts) {
@@ -119,11 +121,11 @@ function buildFor(rung: number): { carId: string; build: Build } {
 }
 
 /**
- * The stock build of a car.
+ * La build de stock de un auto.
  *
- * This reads the catalog directly rather than keeping a second copy of the
- * engine list. A second copy is how the Master Deluxe ended up with no
- * engine at all, and a bot with no engine never finishes a race.
+ * Lee el catálogo directamente en lugar de mantener una segunda copia de la
+ * lista de motores. Una segunda copia es como el Master Deluxe terminó sin
+ * motor alguno, y un bot sin motor nunca termina una carrera.
  */
 function stockBuildFor(carId: string): Build {
   return { ...stockBuildOf(carDef(carId)) } as Build;
@@ -148,7 +150,7 @@ function slotOf(partId: string): Slot | undefined {
   return SLOT_BY_PART[partId];
 }
 
-/** Build a ladder with the given number of rungs. */
+/** Arma un ladder con la cantidad de peldaños dada. */
 export function makeLadder(rungCount: number, seed = 1): Ladder {
   const rungs: LadderRung[] = [];
   for (let i = 0; i < rungCount; i++) {
@@ -159,9 +161,10 @@ export function makeLadder(rungCount: number, seed = 1): Ladder {
       name,
       carId,
       build,
-      // Better bots post better times, so the multipliers shrink as you climb.
-      // The first rung is deliberately slower than a stock entry car, so a
-      // brand new player can win it on their first race.
+      // Bots mejores marcan mejores tiempos, así que los multiplicadores se
+      // achican a medida que subís. El primer peldaño es deliberadamente más
+      // lento que un auto de entrada stock, para que un jugador que recién
+      // arranca pueda ganarlo en su primera carrera.
       accelScale: 1.10 - i * 0.014,
       vmaxScale: 1.06 - i * 0.009,
       seed: hashSeed(`rung-${i}-${seed}`),
@@ -170,7 +173,7 @@ export function makeLadder(rungCount: number, seed = 1): Ladder {
   return { rungs, beaten: -1 };
 }
 
-/** Run a bot's race. */
+/** Corré la carrera de un bot. */
 export function runBot(rung: LadderRung, kind: SimInput['kind']): RaceResult {
   const def = carDef(rung.carId);
   const input: SimInput = {
@@ -180,7 +183,7 @@ export function runBot(rung: LadderRung, kind: SimInput['kind']): RaceResult {
     kind,
   };
   const result = simulateRace(input);
-  // The bot's multipliers shorten or lengthen its time.
+  // Los multiplicadores del bot acortan o alargan su tiempo.
   return {
     ...result,
     elapsedS: result.elapsedS * rung.accelScale * rung.vmaxScale,
@@ -188,15 +191,16 @@ export function runBot(rung: LadderRung, kind: SimInput['kind']): RaceResult {
 }
 
 /**
- * Race the player against the ladder.
+ * Corré al jugador contra el ladder.
  *
- * The player runs a set of seeded attempts and the best one counts, the way a
- * real racer takes multiple runs at the strip. The bot runs its fixed seed.
+ * El jugador corre una tanda de intentos con semillas y el mejor cuenta, como
+ * un corredor real que hace varias pasadas en el strip. El bot corre con su
+ * semilla fija.
  *
- * The prize money is what makes the economy move. The original paid out
- * wagers at Bob's Drive-In, and the winner of the ladder moved on to a
- * faster car. Here the purse scales with the rung, so climbing the ladder
- * is how a player funds the next car.
+ * El premio es lo que hace moverse la economía. El original pagaba apuestas
+ * en Bob's Drive-In, y el ganador del ladder pasaba a un auto más rápido.
+ * Acá el purse escala con el peldaño, así que escalar el ladder es la forma
+ * en que un jugador financia el próximo auto.
  */
 export function raceLadder(
   ladder: Ladder,
@@ -230,15 +234,15 @@ export function raceLadder(
   const playerTimeS = Number.isFinite(best) ? best : Number.POSITIVE_INFINITY;
   const won = playerTimeS < botTimeS;
 
-  // Winning pays out. Losing pays nothing, but the wagers are small.
+  // Ganar paga. Perder no paga nada, pero las apuestas son chicas.
   const purse = won ? 40 + rung.index * 25 : 0;
 
   return { won, playerTimeS, botTimeS, rung, purse };
 }
 
 /**
- * An AI opponent for the asynchronous 1v1 mode: it races the player's build
- * with a handicap, so the bot is always beatable but never trivial.
+ * Un oponente AI para el modo 1v1 asincrónico: corre contra la build del
+ * jugador con un handicap, así el bot siempre es ganable pero nunca trivial.
  */
 export function raceAgainstBot(
   playerCar: CarDef,
@@ -257,8 +261,8 @@ export function raceAgainstBot(
     kind,
   });
 
-  // The bot runs the player's own car, so the race is always about the build
-  // and the seed, never about mismatched cars.
+  // El bot corre con el auto del propio jugador, así que la carrera siempre
+  // es sobre la build y la semilla, nunca sobre autos desparejados.
   const bot = simulateRace({
     car: playerCar,
     build: playerBuild,
@@ -266,7 +270,7 @@ export function raceAgainstBot(
     kind,
   });
 
-  // Difficulty scales the bot's time. Below 1.0 the bot is faster.
+  // La dificultad escala el tiempo del bot. Debajo de 1.0 el bot es más rápido.
   const botTimeS = bot.elapsedS * difficulty;
 
   return {

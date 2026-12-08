@@ -1,8 +1,8 @@
 /**
- * Economy tests.
+ * Tests de economía.
  *
- * These are the tests that prove the economy cannot be farmed. If they fail,
- * the project is not safe to put real players on.
+ * Estos son los tests que prueban que la economía no se puede farmear. Si
+ * fallan, el proyecto no está seguro para poner jugadores reales encima.
  */
 
 import { test } from 'node:test';
@@ -57,21 +57,21 @@ test('buying a car you cannot afford is refused', () => {
 });
 
 test('stripping a car and selling the parts cannot make a profit', () => {
-  // This is the Street Rod 3 bug: buy a car, strip it, sell the parts, and the
-  // player walks away with more money than they started with.
+  // Este es el bug de Street Rod 3: comprar un auto, despiezarlo, vender las
+  // partes, y el jugador se va con más plata de la que tenía al empezar.
   for (const c of CARS) {
     let p = newPlayer('p1', 100000);
     const cashBeforeBuying = p.cash;
 
     p = unwrap(buyCar(p, c.id));
 
-    // Strip every fitted part.
+    // Despiezá cada parte colocada.
     const slots = Object.keys(p.cars[0]?.build ?? {}) as (keyof PlayerState['cars'][number]['build'])[];
     for (const slot of slots) {
       p = unwrap(removePart(p, c.id, slot));
     }
 
-    // Sell every spare at the best offer the game would ever give.
+    // Vendé cada repuesto a la mejor oferta que el juego daría jamás.
     let guard = 0;
     while (p.spares.length > 0 && guard++ < 100) {
       const spare = p.spares[0];
@@ -80,8 +80,8 @@ test('stripping a car and selling the parts cannot make a profit', () => {
       p = unwrap(sellSpare(p, 0, offer));
     }
 
-    // The player must be poorer than when they started. Buying a car and
-    // selling the pieces of it has to lose money.
+    // El jugador tiene que quedar más pobre que al empezar. Comprar un auto y
+    // vender sus pedazos tiene que dar pérdida.
     assert.ok(
       p.cash < cashBeforeBuying,
       `${c.name}: stripping and selling made money ` +
@@ -106,14 +106,14 @@ test('stripping a car and selling the parts always loses money', () => {
     );
   }
 
-  // Bought for 1350. Every part sold at the maximum possible offer.
+  // Comprado a 1350. Cada parte vendida a la máxima oferta posible.
   assert.ok(p.cash < 100000, 'stripping must cost money');
 });
 
 test('a new player can afford the cheapest car with the starting cash', () => {
-  // The original starts a player with $750. If the cheapest car costs more
-  // than that, the economy has no bottom rung and no new player can ever
-  // make a purchase.
+  // El original arranca a un jugador con $750. Si el auto más barato cuesta
+  // más que eso, la economía no tiene peldaño de abajo y ningún jugador
+  // nuevo puede hacer jamás una compra.
   const cheapest = CARS.reduce((a, b) => (a.price < b.price ? a : b));
   const STARTING_CASH = 750;
   assert.ok(
@@ -131,13 +131,14 @@ test('a new player can buy a car and still race it', () => {
 });
 
 test('stripping a car never increases total worth', () => {
-  // The real invariant behind the Street Rod 3 bug. Cash alone is not
-  // enough to measure it, because money spent on upgrades was already spent.
+  // El invariante real detrás del bug de Street Rod 3. El cash solo no
+  // alcanza para medirlo, porque la plata gastada en mejoras ya estaba
+  // gastada.
   for (const c of CARS) {
     let p = newPlayer('p1', 100000);
     p = unwrap(buyCar(p, c.id));
 
-    // Fit a few upgrades so the car has real value in its parts.
+    // Colocá algunas mejoras para que el auto tenga valor real en sus partes.
     p = unwrap(buyPart(p, 'tires_slick'));
     p = unwrap(fitPart(p, c.id, 'tires', p.spares.length - 1));
     p = unwrap(buyPart(p, 'carb_4b'));
@@ -172,16 +173,16 @@ test('selling a car you do not own is refused', () => {
 });
 
 test('INVARIANT: a pink slip transfers the car and every part on it', () => {
-  // Street Rod 3 bug: losing a car at pink slips left the engine, gearbox,
-  // wheels and every other part behind as free spares, which made losing a
-  // race a reward.
+  // Bug de Street Rod 3: perder un auto en pink slips dejaba el motor, la
+  // caja, las ruedas y todas las demás partes atrás como repuestos gratis,
+  // lo que hacía de perder una carrera un premio.
   let w = newPlayer('winner', 5000);
   let l = newPlayer('loser', 5000);
 
   w = unwrap(buyCar(w, 'car_corvette_1956'));
   l = unwrap(buyCar(l, 'car_fairlane_1957'));
 
-  // Fit a distinctive part to the loser's car.
+  // Colocá una parte distintiva en el auto del perdedor.
   l = unwrap(buyPart(l, 'tires_slick'));
   l = unwrap(fitPart(l, 'car_fairlane_1957', 'tires', 0));
 
@@ -194,16 +195,16 @@ test('INVARIANT: a pink slip transfers the car and every part on it', () => {
   const w2 = settled.winner;
   const l2 = settled.loser;
 
-  // The winner now holds the Fairlane with the slicks on it.
+  // El ganador ahora tiene el Fairlane con las slick puestas.
   const taken = w2.cars.find((c) => c.carId === 'car_fairlane_1957');
   assert.ok(taken, 'winner should hold the taken car');
   assert.equal(taken.build.tires, 'tires_slick', 'the slick tires went with the car');
 
-  // The loser no longer has the car.
+  // El perdedor ya no tiene el auto.
   assert.equal(l2.cars.find((c) => c.carId === 'car_fairlane_1957'), undefined);
 
-  // No parts were duplicated: the loser's part count went down by exactly the
-  // parts that were on the car.
+  // Ninguna parte se duplicó: la cantidad de partes del perdedor bajó
+  // exactamente las partes que estaban en el auto.
   const loserPartsAfter = ownedPartIds(l2).length;
   const partsOnCar = Object.values(taken.build).filter(Boolean).length;
   assert.equal(
@@ -212,7 +213,7 @@ test('INVARIANT: a pink slip transfers the car and every part on it', () => {
     'loser should have lost exactly the parts that were on the car',
   );
 
-  // The winner gained exactly those parts and nothing else.
+  // El ganador ganó exactamente esas partes y nada más.
   assert.equal(
     ownedPartIds(w2).length - winnerPartsBefore,
     partsOnCar,
@@ -232,7 +233,7 @@ test('losing a car at pink slips never leaves free parts behind', () => {
     settlePinkSlips(w, l, 'car_corvette_1956', 'car_fairlane_1957'),
   );
 
-  // The loser has one car less and its parts gone with it.
+  // El perdedor tiene un auto menos y sus partes se fueron con él.
   assert.equal(settled.loser.cars.length, 0);
   assert.ok(
     ownedPartIds(settled.loser).length < before,
@@ -248,7 +249,7 @@ test('net worth never increases from buying and selling parts', () => {
   p = unwrap(buyPart(p, 'carb_4b'));
   assert.equal(netWorth(p), start, 'buying a part at face value is net neutral');
 
-  // Selling at half price loses half.
+  // Vender a mitad de precio pierde la mitad.
   p = unwrap(sellSpare(p, 0, 140));
   assert.ok(netWorth(p) < start);
 });
@@ -272,18 +273,18 @@ test('a sell offer never exceeds the paper price', () => {
 });
 
 test('a stock engine cannot be sold over and over', () => {
-  // Street Rod 3 bug: take the stock engine out, fit another, and the stock
-  // engine could be sold again and again, which is free money.
+  // Bug de Street Rod 3: sacar el motor de stock, colocar otro, y el motor de
+  // stock podía venderse una y otra vez, que es plata gratis.
   let p = newPlayer('p1', 20000);
   p = unwrap(buyCar(p, 'car_corvette_1956'));
 
   const spareCountBefore = p.spares.length;
 
-  // Remove the stock engine: it goes to the spares folder.
+  // Quitá el motor de stock: va a la carpeta de repuestos.
   p = unwrap(removePart(p, 'car_corvette_1956', 'engine'));
   assert.equal(p.spares.length, spareCountBefore + 1);
 
-  // Sell it.
+  // Vendelo.
   const spare = p.spares[0];
   assert.ok(spare);
   p = unwrap(
@@ -291,7 +292,7 @@ test('a stock engine cannot be sold over and over', () => {
   );
   assert.equal(p.spares.length, spareCountBefore);
 
-  // The spare is gone. It cannot be sold again.
+  // El repuesto se fue. No se puede vender de nuevo.
   expectError(sellSpare(p, 0, 100));
 });
 
@@ -309,7 +310,8 @@ test('a part from the wrong engine family does not bolt on', () => {
   p = unwrap(buyCar(p, 'car_corvette_1956'));
   p = unwrap(buyPart(p, 'heads_finned'));
 
-  // Finned heads fit a small block, and this car has one.
+  // Las tapas aletas (finned heads) entran en un small block, y este auto
+  // tiene uno.
   unwrap(fitPart(p, 'car_corvette_1956', 'heads', 0));
 });
 

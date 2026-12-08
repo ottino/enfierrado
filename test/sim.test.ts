@@ -1,8 +1,8 @@
 /**
- * Simulation tests.
+ * Tests de simulación.
  *
- * The point of these: prove the race is deterministic, so the server can be
- * authoritative and the ranking means something.
+ * El punto de estos: probar que la carrera es determinista, para que el
+ * server pueda ser autoritativo y el ranking signifique algo.
  */
 
 import { test } from 'node:test';
@@ -131,7 +131,7 @@ test('the async bot races the same car as the player', () => {
   const r = raceAgainstBot(corvette, b, 555, 1.05, 'drag');
   assert.ok(Number.isFinite(r.playerTimeS));
   assert.ok(Number.isFinite(r.botTimeS));
-  // Difficulty scales the bot's time.
+  // La dificultad escala el tiempo del bot.
   assert.ok(r.botTimeS > 0);
 });
 
@@ -146,9 +146,10 @@ test('bot difficulty scales the bot time', () => {
 });
 
 test('the first rung is beatable by a stock entry car', () => {
-  // If the first bot is faster than the cheapest car can go, a new player
-  // never wins, never earns, never upgrades, and the economy deadlocks on
-  // its first rung. This is the rule that keeps the ladder climbable.
+  // Si el primer bot es más rápido que lo que puede ir el auto más barato,
+  // un jugador nuevo nunca gana, nunca gana plata, nunca mejora, y la
+  // economía se bloquea en su primer peldaño. Esta es la regla que mantiene
+  // al ladder escalable.
   const ladder = makeLadder(10);
   const firstRung = ladder.rungs[0];
   assert.ok(firstRung);
@@ -191,8 +192,9 @@ test('every rung is strictly faster than the one below it', () => {
 });
 
 test('every bot on the ladder has an engine', () => {
-  // A bot with no engine never finishes a race. The Master Deluxe once had
-  // no engine because the ladder kept a second copy of the engine list.
+  // Un bot sin motor nunca termina una carrera. El Master Deluxe alguna vez
+  // no tuvo motor porque el ladder guardaba una segunda copia de la lista de
+  // motores.
   const ladder = makeLadder(10);
   for (const rung of ladder.rungs) {
     assert.ok(rung.build.engine, `${rung.name} has no engine`);
@@ -205,6 +207,6 @@ test('every bot on the ladder has an engine', () => {
 test('a player who does not finish loses', () => {
   const b = build(stockBuildOf(coupe));
   const r = raceAgainstBot(coupe, b, 31337, 0.5, 'road');
-  // Either way the function must return a coherent verdict.
+  // En cualquier caso la función tiene que devolver un veredicto coherente.
   assert.equal(typeof r.won, 'boolean');
 });

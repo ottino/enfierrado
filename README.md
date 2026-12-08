@@ -1,151 +1,152 @@
-# Hot Rod — demo slice
+# Enfierrado — demo slice
 
-An online hot rod game in the spirit of **Street Rod** (1989, California Dreams).
-Players race each other and bots, buy and fit parts, and race for pink slips.
+Un juego de hot rod online con el espíritu de **Street Rod** (1989, California Dreams).
+Los jugadores corren entre ellos y contra bots, compran y colocan partes, y apuestan
+los cedulos (pink slips).
 
-This repo is a **demo slice**: the three things most likely to kill the project,
-built and tested. Not the whole game.
+Este repo es un **demo slice**: las tres cosas con más probabilidades de matar el
+proyecto, construidas y testeadas. No es el juego completo.
 
 ```
 npm install
 npm test        # 35 tests
-npm run demo    # a full session in the terminal
-npm run dev     # browser demo on http://localhost:5173
+npm run demo    # una sesión completa en la terminal
+npm run dev     # demo en el navegador en http://localhost:5173
 ```
 
 ---
 
-## What this demo proves
+## Qué prueba este demo
 
-The three risks, in order of how likely they are to kill the project:
+Los tres riesgos, en orden de cuán probable es que maten el proyecto:
 
-### 1. The race is deterministic
+### 1. La carrera es determinista
 
-`src/sim/race.ts` runs at a fixed **72.8 Hz** — the original's timer rate — with
-every random draw from a seeded PRNG. Same build plus same seed gives the same
-result, on every machine, forever.
+`src/sim/race.ts` corre a **72.8 Hz** fijos —la tasa de timer del original— con cada
+tirada de random tomada de un PRNG con semilla. Misma build + misma semilla = mismo
+resultado, en cualquier máquina, para siempre.
 
-This is what makes the server authoritative and the ranking mean something. If
-the sim drifts, every leaderboard and every pink slip is a lie.
+Esto es lo que hace que el server sea autoritativo y que el ranking signifique algo.
+Si la sim se desvía, cada leaderboard y cada cedulo son mentira.
 
-Tested by: `the same seed gives the same result, every time`.
+Probado por: `la misma semilla da el mismo resultado, siempre`.
 
-### 2. The economy cannot be farmed
+### 2. La economía no se puede farmear
 
-Street Rod 3 shipped with two economy bugs that would have been catastrophic
-with real players:
+Street Rod 3 salió con dos bugs de economía que habrían sido catastróficos con
+jugadores reales:
 
-| Bug | What happened | Fix here |
+| Bug | Qué pasaba | Arreglo acá |
 |---|---|---|
-| *A car's stock parts are worth more than the car* | The Corvette 1956 cost $1350 with $3205 of stock parts. Buy car, strip it, sell the parts: guaranteed profit. | `stockPartsValue(car) < car.price` for every car, asserted by the test suite. |
-| *A car lost at pink slips leaves its parts behind* | The winner drove off in your car, you kept the engine, gearbox and wheels as free spares. **Losing was a reward.** | A pink slip transfers the car **and every part fitted to it**. |
+| *Las partes de stock de un auto valen más que el auto* | El Corvette 1956 costaba $1350 con $3205 de partes de stock. Comprás el auto, lo despiezás, vendés las partes: ganancia garantizada. | `stockPartsValue(car) < car.price` para cada auto, verificado por la suite de tests. |
+| *Un auto perdido en pink slips dejaba sus partes atrás* | El ganador se iba con tu auto, vos te quedabas con el motor, la caja y las cubiertas como repuestos gratis. **Perder era un premio.** | Un pink slip transfiere el auto **y todas las partes colocadas en él**. |
 
-Also fixed: a stock engine could be sold over and over, which is free money.
+Arreglado también: un motor de stock podía venderse una y otra vez, plata gratis.
 
-Tested by: `stripping a car and selling the parts cannot make a profit`,
-`INVARIANT: a pink slip transfers the car and every part on it`,
-`a stock engine cannot be sold over and over`.
+Probado por: `despiezar un auto y vender las partes no puede dar ganancia`,
+`INVARIANTE: un pink slip transfiere el auto y cada parte colocada en él`,
+`un motor de stock no puede venderse una y otra vez`.
 
-### 3. The 1v1 loop works end to end
+### 3. El loop 1v1 funciona de punta a punta
 
-Buy a car from the classifieds, race the ladder, win money, spend it on parts,
-race again, climb. Plus a bot opponent for the asynchronous 1v1 mode.
+Comprás un auto en el clasificado, corréis el ladder, ganás plata, la gastás en
+partes, corréis de nuevo, escalás. Además hay un bot para el modo 1v1 asincrónico.
 
-Tested by: `beating a rung advances the ladder`, and the whole demo script.
+Probado por: `ganar un peldaño avanza el ladder`, y el script completo del demo.
 
 ---
 
-## Bugs this demo caught before they cost anything
+## Bugs que este demo atrapó antes de que costaran algo
 
-These were all found by the tests, in one afternoon. Each would have been
-expensive to find later.
+Todos fueron encontrados por los tests, en una tarde. Cada uno habría sido caro
+de encontrar después.
 
-| Bug | Consequence |
+| Bug | Consecuencia |
 |---|---|
-| `settlePinkSlips` **replaced** the winner's car instead of adding the taken one | The winner lost the car they raced with. The entire pink slip economy broken. |
-| `carValue` counted a stripped car's parts twice | A stripped car was worth more than a complete one. Infinite money. |
-| A car's value ignored its fitted upgrades | Stripping a tuned car *increased* net worth. |
-| The ladder kept a **second copy** of the engine list | The Master Deluxe bot had no engine, so it never finished a race. |
-| `speed * 3.6` converted km/h to m/s **backwards** | Races finished in about a second. |
-| The over-rev check applied to automatic gearboxes | Cars reached their top speed at exactly the redline and blew the engine. Every race a DNF. |
-| The first ladder rung was **faster than the cheapest car** | A new player could never win, never earn, never upgrade. The economy deadlocked on rung one. |
-| The cheapest car cost more than the starting cash | $750 could not buy anything. The economy had no bottom rung. |
+| `settlePinkSlips` **reemplazaba** el auto del ganador en vez de sumar el tomado | El ganador perdía el auto con el que corrió. Toda la economía de pink slips, rota. |
+| `carValue` contaba dos veces las partes de un auto despiezado | Un auto despiezado valía más que uno completo. Plata infinita. |
+| El valor de un auto ignoraba sus mejoras colocadas | Despiezar un auto tuneado *aumentaba* el patrimonio neto. |
+| El ladder guardaba una **segunda copia** de la lista de motores | El bot Master Deluxe no tenía motor, así que nunca terminaba una carrera. |
+| `speed * 3.6` convertía km/h a m/s **al revés** | Las carreras terminaban en un segundo aproximadamente. |
+| El chequeo de over-rev aplicaba a cajas automáticas | Los autos llegaban a su velocidad máxima justo en el corte y fundían el motor. Cada carrera un DNF. |
+| El primer peldaño del ladder era **más rápido que el auto más barato** | Un jugador nuevo nunca podía ganar, nunca ganaba plata, nunca mejoraba. La economía quedaba bloqueada en el primer peldaño. |
+| El auto más barato costaba más que la plata inicial | Con $750 no se podía comprar nada. La economía no tenía peldaño de abajo. |
 
 ---
 
-## Architecture
+## Arquitectura
 
 ```
 browser (canvas 2D, 320x200 pixel art)
-   |  HTTP JSON, same origin
+   |  HTTP JSON, mismo origen
    v
 node http server
-   |-- economy  (pure functions, server authoritative)
-   |-- sim      (deterministic, 72.8 Hz)
-   `-- postgres (schema in db/schema.sql)
+   |-- economy  (funciones puras, server autoritativo)
+   |-- sim      (determinista, 72.8 Hz)
+   `-- postgres (schema en db/schema.sql)
 ```
 
-One language, TypeScript, on both sides. The simulation code is shared: the
-client renders it, the server decides it.
+Un solo lenguaje, TypeScript, en ambos lados. El código de simulación se comparte:
+el cliente lo renderiza, el server lo decide.
 
-### Why TypeScript and not Godot
+### Por qué TypeScript y no Godot
 
-Godot 4 + C# **cannot export to the web**: *"Projects written in C# using Godot 4
-currently cannot be exported to the web platform."* That rules out itch.io and
-browser play.
+Godot 4 + C# **no puede exportar a la web**: *"Projects written in C# using Godot 4
+currently cannot be exported to the web platform."* Eso deja afuera itch.io y el
+juego en el navegador.
 
-Godot with GDScript works, but the web build is tens of megabytes and the
-System 24 / SR3 car models are 0.8-1.1M triangles each. The original game is
-320x200 pixel art. The physics of the original are an arcade model:
-`forward_speed`, `tan(steer) / wheelbase`, per-gear ratios. About 400 lines of
-TypeScript, and the browser build is a few kilobytes.
+Godot con GDScript funciona, pero el build web pesa decenas de megas y los modelos
+de autos System 24 / SR3 tienen 0.8-1.1M de triángulos cada uno. El juego original
+es pixel art de 320x200. La física del original es un modelo arcade:
+`forward_speed`, `tan(steer) / wheelbase`, ratios por marcha. Unas 400 líneas de
+TypeScript, y el build del navegador pesa unos kilobytes.
 
-### Why the simulation lives on the server
+### Por qué la simulación vive en el server
 
-The client sends intent, never results:
+El cliente manda intención, nunca resultados:
 
-- `POST /api/buy-car` — the server applies the rules
-- `POST /api/fit` — the server checks the slot, the family and the make
-- `POST /api/sell-offer` — **the server** rolls the offer, the client cannot
-  push it up
-- `POST /api/race-ladder` — **the server** picks the seed, so a client cannot
-  choose a lucky one
+- `POST /api/buy-car` — el server aplica las reglas
+- `POST /api/fit` — el server chequea slot, familia y marca
+- `POST /api/sell-offer` — **el server** tira la oferta, el cliente no puede
+  empujarla hacia arriba
+- `POST /api/race-ladder` — **el server** elige la semilla, así el cliente no
+  puede elegir una afortunada
 
-### Why the async 1v1 mode comes first
+### Por qué el modo 1v1 asincrónico va primero
 
-Simultaneous multiplayer needs netcode, prediction and a much bigger server.
-Async 1v1 needs neither: the server simulates both cars and decides. The
-economy, which is the heart of Street Rod, works either way.
+El multijugador simultáneo necesita netcode, predicción y un server mucho más
+grande. El 1v1 asincrónico no necesita nada de eso: el server simula los dos autos
+y decide. La economía, que es el corazón de Street Rod, funciona igual en ambos.
 
-The ladder bots are a separate, cheaper thing. They are deterministic per rung.
+Los bots del ladder son algo aparte y más barato. Son deterministas por peldaño.
 
 ---
 
-## The layout
+## La estructura
 
 ```
 src/
   core/
-    catalog.ts     parts and cars, prices tuned so the economy is safe
-    rng.ts         seeded PRNG, no Math.random anywhere in the sim
+    catalog.ts     partes y autos, precios calibrados para que la economía sea segura
+    rng.ts         PRNG con semilla, cero Math.random en la sim
   sim/
-    race.ts        the deterministic race, 72.8 Hz
-    ladder.ts      bot ladder
+    race.ts        la carrera determinista, 72.8 Hz
+    ladder.ts      ladder de bots
   economy/
-    rules.ts       pure rules: buy, sell, fit, remove, pink slips
+    rules.ts       reglas puras: comprar, vender, colocar, quitar, pink slips
   server/
-    routes.ts      the API
-    index.ts       production API
-    dev.ts         API + client on one port
+    routes.ts      la API
+    index.ts       API de producción
+    dev.ts         API + cliente en un solo puerto
   demo/
-    headless.ts    a full session in the terminal
+    headless.ts    una sesión completa en la terminal
   tools/
-    calibrate.ts   prints quarter mile times, used to set BASE_ACCEL
+    calibrate.ts   imprime tiempos de cuarto de milla, se usó para calibrar BASE_ACCEL
 web/
-  index.html       the browser client
+  index.html       el cliente del navegador
   main.js
 db/
-  schema.sql       9 tables and a leaderboard view
+  schema.sql       9 tablas y una vista de leaderboard
 test/
   economy.test.ts
   sim.test.ts
@@ -153,33 +154,34 @@ test/
 
 ---
 
-## The economy rules
+## Las reglas de la economía
 
-Money is in integer cents everywhere, including the database. A float dollar
-amount drifts, and in a game where players trade cars, drift becomes theft.
+La plata está en centavos enteros en todos lados, incluida la base de datos. Un
+dólar float se desvía, y en un juego donde los jugadores se comercian autos,
+la deriva se convierte en robo.
 
-**The invariants**, all enforced by tests:
+**Los invariantes**, todos verificados por tests:
 
-1. A car's stock parts cost less than the car.
-2. Stripping a car and selling every part loses money.
-3. A pink slip transfers the car and every part on it. Nothing duplicated,
-   nothing left behind.
-4. A sell offer is between 50% and 90% of paper price, never more.
-5. A stripped car is worth 10% of paper price, plus whatever is still on it.
-6. A car is worth its paper price plus the upgrades fitted over stock.
-7. The cheapest car is affordable with the $750 a player starts with.
-8. The first ladder rung is beatable by a stock entry car.
+1. Las partes de stock de un auto cuestan menos que el auto.
+2. Despiezar un auto y vender cada parte da pérdida.
+3. Un pink slip transfiere el auto y cada parte colocada en él. Nada se duplica,
+   nada queda atrás.
+4. Una oferta de venta está entre el 50% y el 90% del precio nominal, nunca más.
+5. Un auto despiezado vale el 10% del precio nominal, más lo que le quede puesto.
+6. Un auto vale su precio nominal más las mejoras colocadas sobre el stock.
+7. El auto más barato se paga con los $750 con los que arranca un jugador.
+8. El primer peldaño del ladder es ganable con el auto de entrada de stock.
 
-Rules 1, 2, 3 and 8 are the ones that keep the economy from being farmed.
-Rules 7 and 8 are the ones that keep a new player from being stuck.
+Las reglas 1, 2, 3 y 8 son las que impiden que la economía se farmee.
+Las reglas 7 y 8 son las que evitan que un jugador nuevo se quede trabado.
 
 ---
 
-## Numbers
+## Números
 
-Quarter mile, best of 20 runs:
+Cuarto de milla, mejor de 20 corridas:
 
-| Car | Stock | Tuned |
+| Auto | Stock | Tuneado |
 |---|---|---|
 | 1938 Chevrolet Master Deluxe | 20.36 s | 17.12 s |
 | 1932 Ford Coupe | 16.15 s | 14.37 s |
@@ -187,7 +189,7 @@ Quarter mile, best of 20 runs:
 | 1956 Corvette | 15.67 s | 13.78 s |
 | 1960 Corvette | 15.43 s | 13.57 s |
 
-The ladder, from beatable to the King:
+El ladder, del ganable hasta el Rey:
 
 ```
 0 Big Mike    23.77 s   1938 Chevrolet Master Deluxe
@@ -202,48 +204,49 @@ The ladder, from beatable to the King:
 9 The King    11.96 s   1960 Corvette
 ```
 
-Rung 0 at 23.77 s against a stock entry car at 20.36 s: a new player wins on
-their first race. That gap is deliberate.
+El peldaño 0 a 23.77 s contra un auto de entrada stock a 20.36 s: un jugador
+nuevo gana su primera carrera. Esa brecha es intencional.
 
 ---
 
-## Costs
+## Costos
 
-| Item | $/month |
+| Ítem | $/mes |
 |---|---|
 | Fly.io `shared-cpu-1x` 1GB | $6.70 |
-| Managed Postgres, Developer | $4.00 |
+| Postgres administrado, Developer | $4.00 |
 | Volume, 10GB | $1.50 |
 | **Total** | **~$12.20** |
 
-Region `gru` (Sao Paulo) for Latin America, which also hosts Managed Postgres.
-itch.io for the client: free hosting, open revenue share 0-100%, default 10%.
+Región `gru` (São Paulo) para Latinoamérica, que también aloja el Postgres
+administrado. itch.io para el cliente: hosting gratis, revenue share abierto
+0-100%, por defecto 10%.
 
-GameLift is not worth considering. AWS's own example for a 1v1 card game at
-10,000 peak CCU is **$3,237/month**.
+GameLift no entra en consideración. El ejemplo de AWS para un juego de cartas 1v1
+con 10.000 CCU de pico cuesta **$3.237/mes**.
 
 ---
 
-## What is not built yet
+## Qué falta construir todavía
 
-- The database layer. The schema exists and has been applied, but the server
-  keeps players in memory.
-- Real-time multiplayer. Everything is HTTP request/response now.
-- The full car and part catalog. Five cars, twenty parts.
-- The garage as a physical place. The rules exist; the 3D-ish scene does not.
-- Accounts. A `playerId` string stands in for authentication.
-- The road races, the police, the jail and the calendar.
+- La capa de base de datos. El schema existe y fue aplicado, pero el server
+  guarda los jugadores en memoria.
+- Multijugador en tiempo real. Todo es HTTP request/response por ahora.
+- El catálogo completo de autos y partes. Cinco autos, veinte partes.
+- El garage como lugar físico. Las reglas existen; la escena 3D-ish no.
+- Cuentas. Un string `playerId` hace las veces de autenticación.
+- Las carreras de ruta, la policía, la cárcel y el calendario.
 
 ---
 
 ## Legal
 
-**"Street Rod" is a trademark of MK Consultancy.** The 1989 game and
-Street Rod 2 are still under copyright, released as freeware but not open
-source. The original cars, music and graphics are not ours to ship.
+**"Street Rod" es marca registrada de MK Consultancy.** El juego de 1989 y
+Street Rod 2 siguen bajo copyright, liberados como freeware pero no open source.
+Los autos, la música y los gráficos del original no son nuestros para distribuir.
 
-Street Rod 3 is MIT and is an independent remake, not the original game. Its
-car models are CC BY 4.0 from Sketchfab, credited in its `CREDITS.md`, and are
-reusable with attribution. Check the trademarks on any 1950s car name before
-printing it on a box: Studebaker, Packard and International Harvester were
-real marques.
+Street Rod 3 es MIT y es un remake independiente, no el juego original. Sus
+modelos de autos son CC BY 4.0 de Sketchfab, acreditados en su `CREDITS.md`, y
+se reutilizan con atribución. Chequear las marcas registradas de cualquier
+nombre de auto de los años 50 antes de imprimirlo en una caja: Studebaker,
+Packard e International Harvester fueron marcas reales.

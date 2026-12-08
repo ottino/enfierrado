@@ -1,14 +1,15 @@
 /**
- * Client.
+ * Cliente.
  *
- * The client renders and sends intent. It never decides an outcome: the
- * server owns the catalog, the economy, the seed and the result.
+ * El cliente renderiza y manda intención. Nunca decide un resultado: el
+ * server es dueño del catálogo, de la economía, de la semilla y del
+ * resultado.
  *
- * The canvas is 320x200, the resolution the original used, drawn with hard
- * pixels and no smoothing.
+ * El canvas es 320x200, la resolución que usaba el original, dibujado con
+ * píxeles duros y sin suavizado.
  */
 
-const API = ''; // same origin
+const API = ''; // mismo origen
 const PLAYER_ID = 'demo';
 
 const canvas = document.getElementById('screen');
@@ -57,7 +58,7 @@ async function api(path, body) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Drawing                                                            */
+/* Dibujo                                                             */
 /* ------------------------------------------------------------------ */
 
 function drawScene(progress = 0, speedKmh = 0, gear = 1) {
@@ -67,12 +68,12 @@ function drawScene(progress = 0, speedKmh = 0, gear = 1) {
   ctx.fillStyle = PALETTE.sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Horizon.
+  // Horizonte.
   const horizon = 70;
   ctx.fillStyle = PALETTE.ground;
   ctx.fillRect(0, horizon, w, h - horizon);
 
-  // The road, scrolling to fake speed.
+  // La ruta, con scroll para fingir velocidad.
   const roadTop = horizon + 10;
   const roadBottom = h;
   const roadLeft = 30;
@@ -80,18 +81,18 @@ function drawScene(progress = 0, speedKmh = 0, gear = 1) {
   ctx.fillStyle = PALETTE.road;
   ctx.fillRect(roadLeft, roadTop, roadRight - roadLeft, roadBottom - roadTop);
 
-  // Centre line dashes, scrolling.
+  // Línea central punteada, con scroll.
   ctx.fillStyle = PALETTE.roadEdge;
   const scroll = (progress * 400) % 20;
   for (let y = roadTop + scroll; y < roadBottom; y += 20) {
     ctx.fillRect(w / 2 - 1, y, 2, 10);
   }
 
-  // Side lines.
+  // Líneas laterales.
   ctx.fillRect(roadLeft, roadTop, 2, roadBottom - roadTop);
   ctx.fillRect(roadRight - 2, roadTop, 2, roadBottom - roadTop);
 
-  // The car, seen from behind.
+  // El auto, visto desde atrás.
   const cx = w / 2;
   const cy = h - 34;
   ctx.fillStyle = PALETTE.carDark;
@@ -101,7 +102,7 @@ function drawScene(progress = 0, speedKmh = 0, gear = 1) {
   ctx.fillStyle = '#2b2118';
   ctx.fillRect(cx - 10, cy + 8, 5, 5);
   ctx.fillRect(cx + 5, cy + 8, 5, 5);
-  // Exhaust puffs when moving.
+  // Humo del escape cuando se mueve.
   if (speedKmh > 5) {
     ctx.fillStyle = 'rgba(220,210,190,0.5)';
     const puff = (Date.now() / 60) % 3;
@@ -109,7 +110,7 @@ function drawScene(progress = 0, speedKmh = 0, gear = 1) {
     ctx.fillRect(cx + 12 + puff * 2, cy + 12, 4, 3);
   }
 
-  // Speedo readout, drawn on the canvas like a dash.
+ // Lectura del velocímetro, dibujada en el canvas como un tablero.
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(4, 4, 74, 26);
   ctx.fillStyle = PALETTE.yellow;
@@ -125,13 +126,13 @@ function drawGarage(label) {
   ctx.fillStyle = '#241a12';
   ctx.fillRect(0, 0, w, h);
 
-  // A simple garage bay.
+  // Un box de garage simple.
   ctx.fillStyle = '#3a2c1e';
   ctx.fillRect(20, 40, w - 40, h - 60);
   ctx.strokeStyle = '#5a4830';
   ctx.strokeRect(20.5, 40.5, w - 41, h - 61);
 
-  // The car, side on.
+  // El auto, de costado.
   ctx.fillStyle = PALETTE.car;
   ctx.fillRect(80, 100, 160, 34);
   ctx.fillStyle = PALETTE.carDark;
@@ -149,7 +150,7 @@ function drawGarage(label) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Race animation                                                     */
+/* Animación de carrera                                               */
 /* ------------------------------------------------------------------ */
 
 function animateRace(result, opponentName) {
@@ -159,7 +160,7 @@ function animateRace(result, opponentName) {
 
   raceAnimation = requestAnimationFrame(function frame(now) {
     const t = Math.min(1, (now - start) / duration);
-    // Ease in, then hold near top speed.
+    // Arranca suave, después se mantiene cerca de la velocidad máxima.
     const ramp = Math.min(1, t * 6);
     const speed = topSpeed * ramp * (0.85 + 0.15 * Math.sin(t * 20));
     const gear = 1 + Math.floor(ramp * 3);
@@ -177,7 +178,7 @@ function animateRace(result, opponentName) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Actions                                                            */
+/* Acciones                                                           */
 /* ------------------------------------------------------------------ */
 
 async function loadCatalog() {
@@ -229,7 +230,7 @@ async function tuneCar() {
     const def = catalog.parts.find((p) => p.id === partId);
     const bought = await api('/api/buy-part', { partId });
     if (!bought) continue;
-    // The new spare is the last one in the list.
+    // El nuevo repuesto es el último de la lista.
     const idx = bought.spares.length - 1;
     const fitted = await api('/api/fit', { carId, slot, spareIndex: idx });
     if (fitted) log(`fitted ${def.name} ($${def.price})`, 'ok');
@@ -286,7 +287,7 @@ async function stripCar() {
     const res = await api('/api/remove', { carId, slot });
     if (!res) break;
   }
-  // Sell every spare at the server's own price.
+  // Vendé cada repuesto al precio que pague el server.
   let guard = 0;
   while (state.spares.length > 0 && guard++ < 40) {
     const offer = await api('/api/sell-offer', { index: 0 });

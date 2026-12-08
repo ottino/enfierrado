@@ -1,10 +1,10 @@
 /**
- * Development server.
+ * Server de desarrollo.
  *
- * Serves the API and the web client from one process, so the demo runs with
- * a single command and no separate static host.
+ * Sirve la API y el cliente web desde un mismo proceso, para que el demo
+ * corra con un solo comando y sin un host estático aparte.
  *
- * Run: npx tsx src/server/dev.ts
+ * Correr: npx tsx src/server/dev.ts
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -54,7 +54,7 @@ const web = createServer(async (req, res) => {
 
   const url = new URL(req.url ?? '/', 'http://localhost');
 
-  // The API and the client share one port in development.
+  // La API y el cliente comparten un puerto en desarrollo.
   const handler = ROUTES[url.pathname];
   if (handler) {
     try {
@@ -69,7 +69,7 @@ const web = createServer(async (req, res) => {
 
   const path = url.pathname === '/' ? '/index.html' : url.pathname;
 
-  // Refuse anything that escapes the web root.
+  // Rechazá cualquier cosa que escape del web root.
   const resolved = join(WEB_ROOT, normalize(path).replace(/^(\.\.[/\\])+/, ''));
   if (!resolved.startsWith(WEB_ROOT)) {
     json(res, 403, { error: 'forbidden' });

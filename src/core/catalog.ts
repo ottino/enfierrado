@@ -1,16 +1,17 @@
 /**
- * Catalog: parts and cars.
+ * Catálogo: partes y autos.
  *
- * Prices are the DEMO's own numbers, tuned so that the stock parts of any car
- * are worth strictly less than the car itself. Street Rod 3 shipped with
- * placeholder prices where a car's stock parts summed to more than the car
- * (Corvette 1956: $1350 car, $3205 in stock parts). That made "buy car, strip
- * it, sell the parts" a guaranteed profit, which is fatal once real players
- * are trading. Every car in this catalog is asserted against that invariant
- * by the test suite.
+ * Los precios son números propios del DEMO, calibrados para que las partes de
+ * stock de cualquier auto valgan estrictamente menos que el auto mismo.
+ * Street Rod 3 salió con precios placeholder donde las partes de stock de un
+ * auto sumaban más que el auto (Corvette 1956: auto $1350, partes de stock
+ * $3205). Eso convertía "comprar auto, despiezarlo, vender las partes" en
+ * ganancia garantizada, lo que es fatal en cuanto hay jugadores reales
+ * comerciando. Cada auto de este catálogo se verifica contra ese invariante
+ * por la suite de tests.
  */
 
-/** Where a part lives on the car. */
+/** Dónde vive una parte en el auto. */
 export type Slot =
   | 'engine'
   | 'transmission'
@@ -51,27 +52,27 @@ export interface PartDef {
   id: string;
   name: string;
   kind: PartKind;
-  /** Slot this part occupies. */
+  /** Slot que ocupa esta parte. */
   slot: Slot;
-  /** Paper price in dollars. */
+  /** Precio nominal en dólares. */
   price: number;
-  /** Engine family, for parts that only fit one family. */
+  /** Familia de motor, para las partes que solo entran en una familia. */
   family?: string;
-  /** Make, for parts that only fit one make. */
+  /** Marca, para las partes que solo entran en una marca. */
   make?: string;
-  /** Horsepower contribution. */
+  /** Aporte de potencia. */
   hp?: number;
-  /** Top speed contribution, in km/h. */
+  /** Aporte de velocidad máxima, en km/h. */
   vmax?: number;
-  /** CFM of the carburettor, for airflow matching against engine cid. */
+  /** CFM del carburador, para el matching de flujo de aire contra el cid del motor. */
   cfm?: number;
-  /** Grip, 1..5. Only tires carry this. */
+  /** Grip, 1..5. Solo las cubiertas llevan este valor. */
   grip?: number;
-  /** Mass in kg. Wheels count double because they have to be spun up. */
+  /** Masa en kg. Las ruedas cuentan doble porque hay que acelerarlas. */
   mass?: number;
-  /** Cubic inches, for airflow matching. */
+  /** Pulgadas cúbicas, para el matching de flujo de aire. */
   cid?: number;
-  /** True for parts that come with a car from the factory. */
+  /** Verdadero para las partes que vienen de fábrica con el auto. */
   stock?: boolean;
 }
 
@@ -80,20 +81,21 @@ export interface CarDef {
   name: string;
   make: string;
   year: number;
-  /** Paper price in dollars. */
+  /** Precio nominal en dólares. */
   price: number;
-  /** Chassis mass in kg. */
+  /** Masa del chasis en kg. */
   mass: number;
-  /** Engine family the car is built around. */
+  /** Familia de motor alrededor de la que está construido el auto. */
   family: string;
 }
 
-/** A car's fitted parts, by slot. */
+/** Las partes colocadas de un auto, por slot. */
 export type Build = Partial<Record<Slot, string>>;
 
-/** Engines. */
+/** Motores. */
 export const ENGINES: PartDef[] = [
-  // Stovebolt: the cheap early Chevy six. The entry point of the ladder.
+  // Stovebolt: el Chevy six barato de los primeros años. El punto de entrada
+  // del ladder.
   {
     id: 'eng_stovebolt_216',
     name: 'Chevy Stovebolt 216',
@@ -107,7 +109,8 @@ export const ENGINES: PartDef[] = [
     cid: 216,
     stock: true,
   },
-  // Flathead: cheap, low revs, torquey. The period-correct cheap hot rod.
+  // Flathead: barato, pocas revoluciones, par bajo. El hot rod barato
+  // correcto para la época.
   {
     id: 'eng_flathead',
     name: 'Ford Flathead V8',
@@ -511,8 +514,9 @@ export const ALL_PARTS: PartDef[] = [
 export const PART_BY_ID = new Map<string, PartDef>(ALL_PARTS.map((p) => [p.id, p]));
 
 export const CARS: CarDef[] = [
-  // Cheap entry cars. The original starts a player with $750, so there has to
-  // be something to buy with that, or the economy has no bottom rung.
+  // Autos de entrada baratos. El original arranca a un jugador con $750, así
+  // que tiene que haber algo que comprar con eso, o la economía no tiene
+  // peldaño de abajo.
   {
     id: 'car_master_1938',
     name: '1938 Chevrolet Master Deluxe',
@@ -560,7 +564,7 @@ export const CARS: CarDef[] = [
   },
 ];
 
-/** The stock build of a car: what it comes with from the factory. */
+/** La build de stock de un auto: con lo que viene de fábrica. */
 export function stockBuildOf(car: CarDef): Partial<Record<Slot, string>> {
   const engine = ENGINES.find((e) => e.family === car.family && e.stock);
   return {
@@ -583,12 +587,12 @@ export function stockBuildOf(car: CarDef): Partial<Record<Slot, string>> {
 }
 
 /**
- * Total paper value of a car's fitted parts.
+ * Valor nominal total de las partes colocadas de un auto.
  *
- * Invariant: this must be strictly less than the car's own price for every
- * car, or "buy, strip, sell the parts" becomes free money. Street Rod 3's
- * placeholder prices broke this and it is the single most important economy
- * rule in this design.
+ * Invariante: esto debe ser estrictamente menor que el precio del propio
+ * auto para cada auto, o "comprar, despiezar, vender las partes" se vuelve
+ * plata gratis. Los precios placeholder de Street Rod 3 rompieron esto y es
+ * la regla de economía más importante de este diseño.
  */
 export function stockPartsValue(car: CarDef): number {
   const build = stockBuildOf(car);

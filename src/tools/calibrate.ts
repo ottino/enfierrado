@@ -1,10 +1,11 @@
 /**
- * Calibration script. Not part of the game.
+ * Script de calibración. No es parte del juego.
  *
- * Prints the quarter mile time for each car, stock and tuned, so the
- * acceleration constant can be set from numbers instead of guesses.
+ * Imprime el tiempo de cuarto de milla de cada auto, stock y tuneado, para
+ * que la constante de aceleración se fije a partir de números en lugar de
+ * suposiciones.
  *
- * Run: npx tsx src/tools/calibrate.ts
+ * Correr: npx tsx src/tools/calibrate.ts
  */
 
 import { CARS, stockBuildOf } from '../core/catalog.ts';

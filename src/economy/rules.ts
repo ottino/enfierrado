@@ -1,22 +1,23 @@
 /**
- * Economy rules.
+ * Reglas de la economía.
  *
- * Everything here is a pure function of the player's state. The server applies
- * them; the client only ever renders the result. That is what makes the
- * economy cheat-proof.
+ * Todo acá es una función pura del estado del jugador. El server las aplica;
+ * el cliente únicamente renderiza el resultado. Eso es lo que hace que la
+ * economía no se pueda truchar.
  *
- * Two bugs from Street Rod 3 are fixed here on purpose:
+ * Dos bugs de Street Rod 3 se arreglan acá a propósito:
  *
- *  1. "A car's stock parts are worth more than the car." In SR3 the placeholders
- *     priced the Corvette 1956 at $1350 with $3205 of stock parts, so buying a
- *     car and stripping it was guaranteed profit. Here, the invariant is
- *     asserted by the tests: stock parts of a car always cost less than the
- *     car.
+ *  1. "Las partes de stock de un auto valen más que el auto." En SR3 los
+ *     placeholders ponían al Corvette 1956 a $1350 con $3205 de partes de
+ *     stock, así que comprar un auto y despiezarlo era ganancia garantizada.
+ *     Acá el invariante lo verifica la suite de tests: las partes de stock de
+ *     un auto siempre cuestan menos que el auto.
  *
- *  2. "A car lost at pink slips leaves its parts behind." The winner took the
- *     car but the loser kept the engine, gearbox, wheels and every other part
- *     as free spares, which made losing a race a reward. Here a pink slip
- *     transfers the car AND every part fitted to it.
+ *  2. "Un auto perdido en pink slips dejaba sus partes atrás." El ganador se
+ *     llevaba el auto pero el perdedor se quedaba con el motor, la caja, las
+ *     ruedas y todas las demás partes como repuestos gratis, lo que hacía que
+ *     perder una carrera fuera un premio. Acá un pink slip transfiere el auto
+ *     Y todas las partes colocadas en él.
  */
 
 import {
@@ -34,16 +35,16 @@ import {
 
 export interface FittedPart {
   partId: string;
-  /** Condition, 0..1. */
+  /** Condición, 0..1. */
   condition: number;
 }
 
 export interface OwnedCar {
   carId: string;
   build: Build;
-  /** Condition of each fitted part, by slot. */
+  /** Condición de cada parte colocada, por slot. */
   conditions: Partial<Record<Slot, number>>;
-  /** Paint colour, for the client's benefit only. */
+  /** Color de pintura, solo para el beneficio del cliente. */
   color: string;
 }
 
@@ -55,9 +56,9 @@ export interface SparePart {
 export interface PlayerState {
   id: string;
   cash: number;
-  /** Cars currently in the garage, by car id. */
+  /** Autos actualmente en el garage, por id de auto. */
   cars: OwnedCar[];
-  /** Parts owned but not fitted to any car. */
+  /** Partes compradas pero no colocadas en ningún auto. */
   spares: SparePart[];
 }
 
@@ -68,7 +69,7 @@ export function newPlayer(id: string, cash = 750): PlayerState {
 }
 
 /**
- * Buy a used car from the classifieds. It arrives with its stock build.
+ * Compra un auto usado del clasificado. Llega con su build de stock.
  */
 export function buyCar(state: PlayerState, carId: string): EconomyResult<PlayerState> {
   const def = carDef(carId);
@@ -79,7 +80,7 @@ export function buyCar(state: PlayerState, carId: string): EconomyResult<PlayerS
   const build = stockBuildOf(def);
   const conditions: Partial<Record<Slot, number>> = {};
   for (const slot of Object.keys(build) as Slot[]) {
-    // Used cars come with used parts.
+    // Los autos usados vienen con partes usadas.
     conditions[slot] = 0.55;
   }
 
@@ -95,8 +96,8 @@ export function buyCar(state: PlayerState, carId: string): EconomyResult<PlayerS
 }
 
 /**
- * Sell a car. The buyer pays a fraction of the paper price, based on how good
- * the car is, and takes away everything fitted to it.
+ * Vende un auto. El comprador paga una fracción del precio nominal, según lo
+ * bueno que esté el auto, y se lleva todo lo que tenga colocado.
  */
 export function sellCar(state: PlayerState, carId: string): EconomyResult<PlayerState> {
   const owned = state.cars.find((c) => c.carId === carId);
@@ -104,7 +105,7 @@ export function sellCar(state: PlayerState, carId: string): EconomyResult<Player
 
   const def = carDef(owned.carId);
 
-  // A stripped car sells for scrap, not for a used car price.
+  // Un auto despiezado se vende como chatarra, no a precio de auto usado.
   const complete =
     owned.build.engine !== undefined &&
     owned.build.transmission !== undefined &&
@@ -114,14 +115,14 @@ export function sellCar(state: PlayerState, carId: string): EconomyResult<Player
   if (!complete) {
     offer = Math.round(def.price * 0.1);
   } else {
-    // Average condition of the fitted parts drives the offer.
+    // La condición promedio de las partes colocadas maneja la oferta.
     const conds = Object.values(owned.conditions).filter(
       (c): c is number => typeof c === 'number',
     );
     const avgCond =
       conds.length > 0 ? conds.reduce((a, c) => a + c, 0) / conds.length : 0.5;
 
-    // 50% to 90% of paper price. Never more than 90%.
+    // Del 50% al 90% del precio nominal. Nunca más del 90%.
     const fraction = 0.5 + 0.4 * avgCond;
     offer = Math.round(def.price * fraction);
   }
@@ -135,7 +136,7 @@ export function sellCar(state: PlayerState, carId: string): EconomyResult<Player
 }
 
 /**
- * Buy a part from the newspaper. It goes to the spares folder.
+ * Compra una parte del periódico. Va a la carpeta de repuestos.
  */
 export function buyPart(state: PlayerState, partId: string): EconomyResult<PlayerState> {
   const def = partDef(partId);
@@ -151,20 +152,20 @@ export function buyPart(state: PlayerState, partId: string): EconomyResult<Playe
 }
 
 /**
- * The buyer's offer for a spare. Between 50% and 90% of paper price, leaning
- * higher the better the condition, and never the same twice in a row for the
- * same part.
+ * La oferta del comprador por un repuesto. Entre el 50% y el 90% del precio
+ * nominal, tirando más alto cuanto mejor la condición, y nunca igual dos
+ * veces seguidas para la misma parte.
  */
 export function sellOffer(partId: string, condition: number, roll: number): number {
   const def = partDef(partId);
-  // Same shape as the original: the exponent shifts how often a good offer
-  // comes up, without ever exceeding the ceiling.
+  // Misma forma que el original: el exponente corre la frecuencia con la que
+  // aparece una buena oferta, sin pasarse nunca del techo.
   const fraction = 0.5 + 0.4 * Math.pow(roll, 0.4 + 2.6 * (1 - condition));
   return Math.round(def.price * fraction);
 }
 
 /**
- * Sell a spare part.
+ * Vende un repuesto.
  */
 export function sellSpare(
   state: PlayerState,
@@ -175,7 +176,7 @@ export function sellSpare(
   if (!spare) return { ok: false, error: 'no such spare' };
   const def = partDef(spare.partId);
 
-  // The offer can never exceed the paper price, and never less than half.
+  // La oferta nunca puede superar el precio nominal, ni bajar de la mitad.
   const capped = Math.min(offer, def.price);
   if (capped < def.price * 0.5) {
     return { ok: false, error: 'offer too low' };
@@ -190,8 +191,8 @@ export function sellSpare(
 }
 
 /**
- * Fit a spare part to a car. The part must fit the slot and the engine
- * family or make.
+ * Coloca un repuesto en un auto. La parte debe entrar en el slot y en la
+ * familia de motor o marca.
  */
 export function fitPart(
   state: PlayerState,
@@ -212,22 +213,22 @@ export function fitPart(
   const owned = state.cars[idx] as OwnedCar;
   const car = carDef(owned.carId);
 
-  // Engine slot has its own rules: it replaces the whole engine, so the
-  // family and make checks below do not apply to it. Everything else bolts
-  // onto an engine and must match its family and make.
+  // El slot del motor tiene reglas propias: reemplaza el motor entero, así
+  // que los chequeos de familia y marca de abajo no aplican a él. Todo lo
+  // demás se atornilla a un motor y debe coincidir con su familia y marca.
   const engineId = owned.build.engine;
   const engine = engineId ? PART_BY_ID.get(engineId) : undefined;
 
   if (def.kind !== 'engine' && def.kind !== 'mounts') {
-    // Family check: heads, intake, cam, distributor and carburetors belong to
-    // an engine family. A different family does not bolt on.
+    // Chequeo de familia: tapas, admisión, cam, distribuidor y carburadores
+    // pertenecen a una familia de motor. Una familia distinta no se atornilla.
     if (def.family && engine?.family && def.family !== engine.family) {
       return {
         ok: false,
         error: `${def.name} does not fit a ${engine.family} engine`,
       };
     }
-    // Make check.
+    // Chequeo de marca.
     if (def.make && engine?.make && def.make !== engine.make) {
       return {
         ok: false,
@@ -236,7 +237,8 @@ export function fitPart(
     }
   }
 
-  // An engine swap across makes needs mounts, which only the speed shop sells.
+  // Un cambio de motor entre marcas necesita soportes (mounts), que solo
+  // vende el speed shop.
   if (slot === 'engine' && def.make && def.make !== car.make) {
     const mountsId = owned.build.mounts;
     const mounts = mountsId ? PART_BY_ID.get(mountsId) : undefined;
@@ -254,7 +256,7 @@ export function fitPart(
     }
   }
 
-  // Whatever was in the slot comes off and goes back to the spares folder.
+  // Lo que había en el slot sale y vuelve a la carpeta de repuestos.
   const displaced = owned.build[slot];
   const newSpares = [...state.spares];
   newSpares.splice(spareIndex, 1);
@@ -276,7 +278,7 @@ export function fitPart(
 }
 
 /**
- * Take a part off a car. It goes to the spares folder with its condition.
+ * Quita una parte de un auto. Va a la carpeta de repuestos con su condición.
  */
 export function removePart(
   state: PlayerState,
@@ -308,11 +310,12 @@ export function removePart(
 }
 
 /**
- * Settle a pink slip race between two players.
+ * Resuelve una carrera de pink slips entre dos jugadores.
  *
- * The winner takes the loser's car AND every part fitted to it. The loser
- * keeps their own spares. This is the fix for SR3's "car lost at pink slips
- * leaves its parts behind" bug: losing must cost something.
+ * El ganador se lleva el auto del perdedor Y todas las partes colocadas en
+ * él. El perdedor se queda con sus propios repuestos. Este es el arreglo del
+ * bug de SR3 "el auto perdido en pink slips deja sus partes atrás": perder
+ * tiene que costar algo.
  */
 export function settlePinkSlips(
   winner: PlayerState,
@@ -327,11 +330,11 @@ export function settlePinkSlips(
 
   const takenCar = loser.cars[li] as OwnedCar;
 
-  // The transferred car keeps its build and its part conditions. Nothing is
-  // duplicated and nothing is left behind.
+  // El auto transferido mantiene su build y las condiciones de sus partes.
+  // Nada se duplica y nada queda atrás.
   //
-  // The winner ADDS the taken car to their garage. They keep the car they
-  // raced with, which is the whole point of winning.
+  // El ganador SUMA el auto tomado a su garage. Se queda con el auto con el
+  // que corrió, que es todo el punto de ganar.
   const winnerCars = [
     ...winner.cars,
     {
@@ -355,8 +358,9 @@ export function settlePinkSlips(
 }
 
 /**
- * Pay a race purse into the player's cash. Races pay out at Bob's Drive-In,
- * which is what funds the next car in the original.
+ * Paga el premio (purse) de una carrera al cash del jugador. Las carreras
+ * pagan en Bob's Drive-In, que es lo que financia el próximo auto en el
+ * original.
  */
 export function payPurse(state: PlayerState, amount: number): PlayerState {
   if (amount <= 0) return state;
@@ -364,8 +368,8 @@ export function payPurse(state: PlayerState, amount: number): PlayerState {
 }
 
 /**
- * The invariant that makes the economy safe: for every car, the parts that
- * come with it are worth less than the car.
+ * El invariante que hace segura la economía: para cada auto, las partes que
+ * vienen con él valen menos que el auto.
  */
 export function checkStockValueInvariant(): { ok: boolean; failures: string[] } {
   const failures: string[] = [];
@@ -381,15 +385,16 @@ export function checkStockValueInvariant(): { ok: boolean; failures: string[] } 
 }
 
 /**
- * What a car is worth right now.
+ * Cuánto vale un auto ahora mismo.
  *
- * A complete car is worth its paper price, and that price already includes
- * the parts fitted to it. A stripped car is worth scrap: the original said a
- * car is never worth less than a tenth of its paper price.
+ * Un auto completo vale su precio nominal, y ese precio ya incluye las
+ * partes colocadas. Un auto despiezado vale chatarra: el original decía que
+ * un auto nunca vale menos de un décimo de su precio nominal.
  *
- * The parts that come off a stripped car are counted separately, in the
- * spares folder, so they must not be counted here as well. Counting them
- * twice is what let a stripped car be worth more than a whole one.
+ * Las partes que salen de un auto despiezado se cuentan aparte, en la
+ * carpeta de repuestos, así que acá no se deben contar también. Contarlas
+ * dos veces es lo que hacía que un auto despiezado valiera más que uno
+ * completo.
  */
 export function carValue(state: PlayerState, owned: OwnedCar): number {
   const def = carDef(owned.carId);
@@ -406,23 +411,23 @@ export function carValue(state: PlayerState, owned: OwnedCar): number {
     owned.build.wheels !== undefined;
 
   if (complete) {
-    // The paper price already covers the stock parts. Anything fitted over
-    // stock is extra value the owner paid for.
+    // El precio nominal ya cubre las partes de stock. Cualquier cosa colocada
+    // sobre el stock es valor extra que el dueño pagó.
     const stockValue = stockPartsValue(def);
     return def.price + Math.max(0, fitted - stockValue);
   }
 
-  // Stripped: scrap for the shell, plus whatever is still bolted to it.
+  // Despiezado: chatarra por la carcasa, más lo que siga atornillado.
   return def.price * 0.1 + fitted;
 }
 
 /**
- * Total paper value of everything a player owns. Used by tests.
+ * Valor nominal total de todo lo que posee un jugador. Lo usan los tests.
  *
- * This is deliberately conservative: a fitted part is only worth what it
- * would fetch on its own, and a complete car is worth its paper price. The
- * two never double count, because a complete car's paper price already
- * covers what is bolted to it.
+ * Deliberadamente conservador: una parte colocada solo vale lo que fetcharía
+ * por sí sola, y un auto completo vale su precio nominal. Los dos nunca se
+ * cuentan doble, porque el precio nominal de un auto completo ya cubre lo
+ * que está atornillado a él.
  */
 export function netWorth(state: PlayerState): number {
   const carTotal = state.cars.reduce(
@@ -436,7 +441,7 @@ export function netWorth(state: PlayerState): number {
   return state.cash + carTotal + spareValue;
 }
 
-/** Every part a player owns, fitted or spare, as a list of ids. */
+/** Cada parte que posee un jugador, colocada o repuesto, como lista de ids. */
 export function ownedPartIds(state: PlayerState): string[] {
   const fitted = state.cars.flatMap((c) =>
     Object.values(c.build).filter((p): p is string => Boolean(p)),
