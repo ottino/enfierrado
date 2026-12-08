@@ -1,0 +1,17 @@
+{
+  "name": "hotrod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Online hot rod racing game - demo slice",
+  "scripts": {
+    "test": "tsx --test test/economy.test.ts test/sim.test.ts",
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx src/demo/headless.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

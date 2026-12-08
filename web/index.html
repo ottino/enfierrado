@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hot Rod - demo</title>
+    <style>
+      :root {
+        --paper: #d8cdb4;
+        --ink: #2b2118;
+        --red: #9b2f24;
+        --green: #4b6b3a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #17120d;
+        color: #e8dcc4;
+        font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        gap: 12px;
+        padding: 16px;
+      }
+      h1 { font-size: 16px; letter-spacing: 3px; text-transform: uppercase; margin: 4px 0; color: #d9a441; }
+      #screen {
+        width: 320px;
+        height: 200px;
+        image-rendering: pixelated;
+        border: 2px solid #4a3b28;
+        background: #000;
+      }
+      #hud {
+        width: 320px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #b8a882;
+      }
+      .bar { width: 320px; display: flex; gap: 6px; flex-wrap: wrap; }
+      button {
+        flex: 1 1 auto;
+        min-width: 90px;
+        padding: 8px 10px;
+        font: inherit;
+        font-size: 12px;
+        color: #f0e4c8;
+        background: #2f2418;
+        border: 1px solid #5a4830;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { background: #44331f; }
+      button:disabled { opacity: 0.4; cursor: not-allowed; }
+      #log {
+        width: 320px;
+        height: 150px;
+        overflow-y: auto;
+        font-size: 11px;
+        line-height: 1.45;
+        background: #100c08;
+        border: 1px solid #3a2e1e;
+        padding: 8px;
+        white-space: pre-wrap;
+      }
+      .err { color: #d9705f; }
+      .ok { color: #8fb573; }
+    </style>
+  </head>
+  <body>
+    <h1>Hot Rod &mdash; demo</h1>
+    <canvas id="screen" width="320" height="200"></canvas>
+    <div id="hud"><span id="hud-left">&nbsp;</span><span id="hud-right">&nbsp;</span></div>
+    <div class="bar">
+      <button id="btn-catalog">Catalog</button>
+      <button id="btn-buy">Buy car</button>
+      <button id="btn-tune">Tune</button>
+      <button id="btn-race">Race bot</button>
+    </div>
+    <div class="bar">
+      <button id="btn-ladder">Race ladder</button>
+      <button id="btn-strip">Strip car</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+    <div id="log"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
