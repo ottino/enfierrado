@@ -1,6 +1,6 @@
 ---
 description: Director de proyecto Enfierrado. Planifica por milestones, delega a los subagentes, integra resultados y reporta. Úsalo como agente principal para todo el trabajo del juego.
-mode: primary
+mode: all
 tools:
   write: true
   edit: true
